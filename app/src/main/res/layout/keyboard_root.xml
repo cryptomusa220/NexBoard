@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/keyboardRoot"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingBottom="4dp">
+
+    <!-- Top Strip: Toolbar + Live Suggestions -->
+    <FrameLayout
+        android:id="@+id/topStripContainer"
+        android:layout_width="match_parent"
+        android:layout_height="44dp"
+        android:paddingStart="6dp"
+        android:paddingEnd="6dp">
+
+        <!-- Default Gboard-style Toolbar -->
+        <LinearLayout
+            android:id="@+id/toolbarRow"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageButton
+                android:id="@+id/btnEmoji"
+                android:layout_width="0dp"
+                android:layout_height="38dp"
+                android:layout_weight="1"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Emoji"
+                android:padding="7dp"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_emoji" />
+
+            <ImageButton
+                android:id="@+id/btnClipboard"
+                android:layout_width="0dp"
+                android:layout_height="38dp"
+                android:layout_weight="1"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Clipboard"
+                android:padding="7dp"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_clipboard" />
+
+            <TextView
+                android:id="@+id/btnLangBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="30dp"
+                android:layout_marginStart="4dp"
+                android:layout_marginEnd="4dp"
+                android:gravity="center"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:text="EN"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <ImageButton
+                android:id="@+id/btnTheme"
+                android:layout_width="0dp"
+                android:layout_height="38dp"
+                android:layout_weight="1"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Theme"
+                android:padding="7dp"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_theme" />
+
+            <ImageButton
+                android:id="@+id/btnSettings"
+                android:layout_width="0dp"
+                android:layout_height="38dp"
+                android:layout_weight="1"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Settings"
+                android:padding="7dp"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_settings" />
+
+            <ImageButton
+                android:id="@+id/btnVoice"
+                android:layout_width="0dp"
+                android:layout_height="38dp"
+                android:layout_weight="1.15"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:contentDescription="AI Voice"
+                android:padding="7dp"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_mic" />
+        </LinearLayout>
+
+        <!-- Suggestion Strip (shown while typing / predicting) -->
+        <LinearLayout
+            android:id="@+id/suggestionStrip"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <HorizontalScrollView
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:id="@+id/suggestionContainer"
+                    android:layout_width="wrap_content"
+                    android:layout_height="match_parent"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal" />
+            </HorizontalScrollView>
+
+            <ImageButton
+                android:id="@+id/btnSuggestionVoice"
+                android:layout_width="40dp"
+                android:layout_height="38dp"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:contentDescription="AI Voice"
+                android:padding="7dp"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_mic" />
+        </LinearLayout>
+    </FrameLayout>
+
+    <!-- Main Content Switcher: Keyboard / Voice / Emoji / Clipboard -->
+    <FrameLayout
+        android:id="@+id/panelContainer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <com.nexboard.ime.ui.KeyboardView
+            android:id="@+id/keyboardView"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <include
+            android:id="@+id/voicePanel"
+            layout="@layout/panel_voice"
+            android:visibility="gone" />
+
+        <include
+            android:id="@+id/emojiPanel"
+            layout="@layout/panel_emoji"
+            android:visibility="gone" />
+
+        <include
+            android:id="@+id/clipboardPanel"
+            layout="@layout/panel_clipboard"
+            android:visibility="gone" />
+    </FrameLayout>
+
+</LinearLayout>
