@@ -1,0 +1,141 @@
+name: Build NexBoard APK
+
+on:
+  push:
+    branches: [main, master, 'arena/**']
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: Publish or update the GitHub release for the current version
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: temurin
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-35 build-tools;35.0.0'
+          log-accepted-android-sdk-licenses: false
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Validate Gradle wrapper
+        uses: gradle/actions/wrapper-validation@v4
+
+      - name: Test and build APKs
+        shell: bash
+        run: |
+          set -o pipefail
+          if ! ./gradlew --no-daemon --stacktrace testDebugUnitTest assembleDebug assembleRelease 2>&1 | tee "$RUNNER_TEMP/nexboard-gradle.log"; then
+            grep -E '^e:|^FAILURE:|^What went wrong|^Execution failed|^Caused by| error:|^\* What went wrong' "$RUNNER_TEMP/nexboard-gradle.log" | tail -15 | while IFS= read -r line; do
+              line=${line//'%'/'%25'}
+              line=${line//$'\r'/'%0D'}
+              line=${line//$'\n'/'%0A'}
+              echo "::error::$line"
+            done
+            exit 1
+          fi
+
+      - name: Verify and package APK
+        id: apk
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(sed -n 's/^[[:space:]]*versionName = "\([^"]*\)"/\1/p' app/build.gradle.kts)
+          test -n "$version"
+          apk="NexBoard-v${version}.apk"
+          mkdir -p release
+          cp app/build/outputs/apk/debug/app-debug.apk "release/$apk"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "release/$apk"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt2" dump badging "release/$apk" | grep -E "^package:|^sdkVersion:|^targetSdkVersion:"
+          (cd release && sha256sum "$apk" > "$apk.sha256")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "apk=$apk" >> "$GITHUB_OUTPUT"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: NexBoard-apk
+          path: release/
+          if-no-files-found: error
+
+      - name: Upload test reports on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: NexBoard-test-reports
+          path: |
+            app/build/reports/
+            ${{ runner.temp }}/nexboard-gradle.log
+          if-no-files-found: ignore
+
+    outputs:
+      version: ${{ steps.apk.outputs.version }}
+      apk: ${{ steps.apk.outputs.apk }}
+
+  release:
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download APK
+        uses: actions/download-artifact@v4
+        with:
+          name: NexBoard-apk
+          path: release
+
+      - name: Publish GitHub release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.build.outputs.version }}
+          APK: ${{ needs.build.outputs.apk }}
+          FORCE: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_release || startsWith(github.ref, 'refs/tags/') }}
+        run: |
+          set -euo pipefail
+          tag="v$VERSION"
+          if [[ "$GITHUB_REF" == refs/tags/* && "$GITHUB_REF" != "refs/tags/$tag" ]]; then
+            echo "Tag does not match app version $VERSION" >&2
+            exit 1
+          fi
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && "$FORCE" != true ]]; then
+            echo 'Release publishing disabled for this manual run.'
+            exit 0
+          fi
+          if gh release view "$tag" --json tagName >/dev/null 2>&1; then
+            if [[ "$FORCE" != true ]]; then
+              echo "Release $tag already exists; skipping automatic replacement."
+              exit 0
+            fi
+          else
+            sed "s/VERSION/$VERSION/g" <<'NOTES' > release/notes.md
+          NexBoard Android keyboard for Android 8.0 and newer.
+
+          Download `NexBoard-vVERSION.apk` below and install it on Android. Enable NexBoard in Android keyboard settings and select it as your input method. AI voice requires your own Gemini API key and microphone permission.
+
+          This APK is signed with Android's debug signing key for direct installation and testing. It is not intended for Google Play; uninstall an older build first if Android reports a signing-certificate mismatch. The checksum is provided separately.
+          NOTES
+            gh release create "$tag" --target "$GITHUB_SHA" --title "NexBoard $VERSION" --notes-file release/notes.md
+          fi
+          gh release upload "$tag" "release/$APK" "release/$APK.sha256" --clobber
