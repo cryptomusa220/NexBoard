@@ -68,7 +68,7 @@ class PersonalLexiconDb(context: Context) :
                 freq = freq + 1,
                 last_used = excluded.last_used
             """.trimIndent(),
-            arrayOf(clean, clean.lowercase(), now)
+            arrayOf<Any>(clean, clean.lowercase(), now)
         )
 
         val prevClean = previousWord?.trim()
@@ -86,7 +86,7 @@ class PersonalLexiconDb(context: Context) :
     }
 
     fun recordSentence(text: String) {
-        val tokens = text.split(Regex("[\s,।.!?;:]+")).filter { it.length >= 2 }
+        val tokens = text.split(Regex("[\\s,।.!?;:]+")).filter { it.length >= 2 }
         var prev: String? = null
         for (tok in tokens) {
             recordWord(tok, prev)
