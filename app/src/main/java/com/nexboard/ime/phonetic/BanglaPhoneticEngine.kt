@@ -205,8 +205,9 @@ object BanglaPhoneticEngine {
             val ch = raw[i]
 
             // Digits
-            digits[ch]?.let {
-                sb.append(it)
+            val digit = digits[ch]
+            if (digit != null) {
+                sb.append(digit)
                 prevWasConsonant = false
                 i++
                 continue
