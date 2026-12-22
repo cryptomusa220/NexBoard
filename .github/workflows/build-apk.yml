@@ -41,7 +41,18 @@ jobs:
         uses: gradle/actions/wrapper-validation@v4
 
       - name: Test and build APKs
-        run: ./gradlew --no-daemon --stacktrace testDebugUnitTest assembleDebug assembleRelease
+        shell: bash
+        run: |
+          set -o pipefail
+          if ! ./gradlew --no-daemon --stacktrace testDebugUnitTest assembleDebug assembleRelease 2>&1 | tee "$RUNNER_TEMP/nexboard-gradle.log"; then
+            grep -E '^e:|^FAILURE:|^What went wrong|^Execution failed|^> |^Caused by| error:|^\* What went wrong' "$RUNNER_TEMP/nexboard-gradle.log" | tail -15 | while IFS= read -r line; do
+              line=${line//'%'/'%25'}
+              line=${line//$'\r'/'%0D'}
+              line=${line//$'\n'/'%0A'}
+              echo "::error::$line"
+            done
+            exit 1
+          fi
 
       - name: Verify and package APK
         id: apk
